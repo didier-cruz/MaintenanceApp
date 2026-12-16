@@ -16,6 +16,7 @@ export const initialState = {
   rounds: {}, // roundId -> { id, areaId, date, startedAt, closedAt, comments, signature, technician, pdfPath }
   inspections: {}, // key -> { roundId, equipmentId, results: { itemId: { outcome, note, photos: [photoId] } }, comment, completedAt }
   faults: {}, // id -> { id, roundId, areaId, equipmentId, itemId, ... status }
+  demo: null, // { code, status, remaining, max, expiresAt, label } — versión demo
 };
 
 const ensureRound = (state, areaId, roundId, at) => {
@@ -74,7 +75,28 @@ export default function pocReducer(state = initialState, action) {
     case "HYDRATE":
       return { ...initialState, ...action.state };
     case "RESET_DEMO":
-      return { ...initialState, technician: state.technician };
+      return { ...initialState, technician: state.technician, demo: state.demo };
+    case "SET_DEMO": {
+      if (!action.code && !state.demo) {
+        return state;
+      }
+      if (action.clear) {
+        return { ...state, demo: null };
+      }
+      const r = action.result ?? {};
+      return {
+        ...state,
+        demo: {
+          ...state.demo,
+          ...(action.code ? { code: action.code } : {}),
+          status: r.status ?? state.demo?.status,
+          remaining: r.remaining ?? state.demo?.remaining,
+          max: r.max ?? state.demo?.max,
+          expiresAt: r.expires_at ?? state.demo?.expiresAt,
+          label: r.label ?? state.demo?.label,
+        },
+      };
+    }
     case "SET_TECHNICIAN":
       return { ...state, technician: action.name ? { name: action.name } : null };
     case "CHECK_IN":

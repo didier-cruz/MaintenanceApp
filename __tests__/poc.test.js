@@ -2,6 +2,7 @@ import pocReducer, { initialState, roundIdFor, areaProgress, inspectionKey } fro
 import { AREAS, findEquipment } from '../src/data/tepeagua';
 import { buildVosoaHtml } from '../src/poc/report';
 import { parseQr, qrPayload, buildQrLabelsHtml } from '../src/poc/qr';
+import { demoGate, normalizeCode } from '../src/poc/demo';
 
 const AREA = AREAS[0];
 const EQ = AREA.equipment[0];
@@ -107,4 +108,31 @@ test('item galleries go to the fault and to the PDF annex', () => {
   const html = buildVosoaHtml(s, ROUND, { ph_a: 'data:image/jpeg;base64,AAA', ph_b: 'data:image/jpeg;base64,BBB', ph_c: 'data:image/jpeg;base64,CCC' });
   expect(html).toContain('Anexo — Evidencia fotográfica');
   expect((html.match(/<img src="data:image\/jpeg/g) || []).length).toBe(3);
+});
+
+test('demo gate: code first, blocks when expired, lets the pending sheet close when exhausted', () => {
+  const now = Date.parse('2026-12-16T00:00:00Z');
+  const future = '2026-12-20T00:00:00Z';
+  expect(normalizeCode(' ab12cd34 ')).toBe('AB12-CD34');
+  let s = run([]);
+  expect(demoGate(s, now)).toBe('code');
+  s = run([{ type: 'SET_DEMO', code: 'AB12-CD34', result: { status: 'active', remaining: 5, max: 5, expires_at: future } }], s);
+  expect(demoGate(s, now)).toBe('open');
+  expect(demoGate(s, Date.parse(future) + 1)).toBe('blocked');
+  // Al agotar los 5 equipos con una ronda abierta, se deja cerrar para entregar la hoja.
+  const base = { areaId: AREA.id, roundId: ROUND, equipmentId: EQ.id, at: 1 };
+  s = run(
+    [
+      { type: 'SET_ALL_GOOD', ...base },
+      { type: 'COMPLETE_EQUIPMENT', ...base },
+      { type: 'SET_DEMO', result: { status: 'exhausted', remaining: 0 } },
+    ],
+    s,
+  );
+  expect(demoGate(s, now)).toBe('open');
+  s = run([{ type: 'CLOSE_ROUND', roundId: ROUND, comments: '', signature: null, at: 2 }], s);
+  expect(demoGate(s, now)).toBe('blocked');
+  // Reiniciar demo no borra el código.
+  expect(run([{ type: 'RESET_DEMO' }], s).demo.code).toBe('AB12-CD34');
+  expect(demoGate(run([{ type: 'SET_DEMO', clear: true }], s), now)).toBe('code');
 });

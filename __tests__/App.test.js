@@ -4,7 +4,7 @@ import App from '../src/App';
 
 jest.useFakeTimers();
 
-test('starts on the technician login screen', async () => {
+test('demo build starts asking for the demo code', async () => {
   let renderer;
   await ReactTestRenderer.act(async () => {
     renderer = ReactTestRenderer.create(<App />);
@@ -12,7 +12,7 @@ test('starts on the technician login screen', async () => {
   await ReactTestRenderer.act(async () => {
     jest.runOnlyPendingTimers();
   });
-  expect(JSON.stringify(renderer.toJSON())).toContain('Nombre del técnico');
+  expect(JSON.stringify(renderer.toJSON())).toContain('Código de demo');
   await ReactTestRenderer.act(async () => {
     renderer.unmount();
     jest.runOnlyPendingTimers();

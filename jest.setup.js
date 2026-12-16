@@ -26,3 +26,4 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('@react-native-vector-icons/fontawesome', () => 'FontAwesome');
 jest.mock('@react-native-vector-icons/material-icons', () => 'MaterialIcons');
 jest.mock('react-native-camera-kit', () => ({ Camera: 'Camera', CameraType: { Back: 'back' } }));
+jest.mock('react-native-device-info', () => require('react-native-device-info/jest/react-native-device-info-mock'));

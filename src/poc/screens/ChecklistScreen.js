@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -17,6 +17,7 @@ import { Badge, Button, C, PhotoCard, ProgressBar } from "../ui";
 import { equipmentPhoto } from "../images";
 import PhotoGallery from "../PhotoGallery";
 import { photosOf, removePhoto } from "../photos";
+import { DEMO, MESSAGES, consumeEquipment } from "../demo";
 
 const OUTCOMES = [
   { key: "good", label: "Bueno", color: C.good, bg: C.goodBg },
@@ -34,6 +35,8 @@ export default function ChecklistScreen({ route, navigation }) {
   const results = useMemo(() => insp?.results ?? {}, [insp]);
   const locked = Boolean(round?.closedAt);
   const listRef = useRef(null);
+  const demoCode = useSelector((s) => s.demo?.code);
+  const [busy, setBusy] = useState(false);
 
   const set = (itemId, patch) =>
     dispatch({ type: "SET_RESULT", areaId, roundId, equipmentId, itemId, patch, at: Date.now() });
@@ -58,7 +61,8 @@ export default function ChecklistScreen({ route, navigation }) {
   const answered = equipment.items.filter((i) => results[i.id]?.outcome).length;
   const missingNotes = equipment.items.filter((i) => results[i.id]?.outcome === "bad" && !results[i.id]?.note?.trim());
 
-  const finish = () => {
+  const finish = async () => {
+    if (busy) return;
     if (answered < equipment.items.length) {
       const idx = equipment.items.findIndex((i) => !results[i.id]?.outcome);
       listRef.current?.scrollToIndex({ index: idx, viewPosition: 0.2 });
@@ -71,7 +75,34 @@ export default function ChecklistScreen({ route, navigation }) {
       Alert.alert("Describa la falla", "Cada punto en Malo necesita una descripción.");
       return;
     }
+    // Versión demo: el servidor descuenta un equipo; sin señal no se puede terminar.
+    let demo = null;
+    if (DEMO.enabled) {
+      setBusy(true);
+      try {
+        demo = await consumeEquipment(demoCode, inspectionKey(roundId, equipmentId));
+      } catch (e) {
+        Alert.alert(
+          "Sin conexión",
+          "Necesitas internet para terminar el equipo. Tu avance queda guardado; inténtalo de nuevo cuando tengas señal.",
+        );
+        return;
+      } finally {
+        setBusy(false);
+      }
+      dispatch({ type: "SET_DEMO", result: demo });
+      if (!demo.ok) {
+        Alert.alert("Versión demo", MESSAGES[demo.status] ?? "No se pudo terminar el equipo.");
+        return;
+      }
+    }
     dispatch({ type: "COMPLETE_EQUIPMENT", areaId, roundId, equipmentId, at: Date.now() });
+    if (demo?.status === "exhausted" && !demo.repeat) {
+      Alert.alert(
+        "Demo completada",
+        "Terminaste los 5 equipos de la demo. Cierra la ronda para obtener tu hoja VOSOA; después la app se bloqueará.",
+      );
+    }
     navigation.goBack();
   };
 
@@ -194,7 +225,7 @@ export default function ChecklistScreen({ route, navigation }) {
               multiline
               style={st.comment}
             />
-            {locked ? null : <Button title="Terminar equipo" onPress={finish} style={st.mt16} />}
+            {locked ? null : <Button title="Terminar equipo" onPress={finish} loading={busy} style={st.mt16} />}
             {canDiscard ? (
               <Button title="Descartar avance" variant="ghost" onPress={discard} style={st.mt8} />
             ) : null}

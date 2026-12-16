@@ -8,6 +8,7 @@ import { fmtDate, fmtTime } from "./ui";
 import { buildQrLabelsHtml } from "./qr";
 import { LOGO_SVG } from "./HolcimLogo";
 import { loadPhotos, photosOf } from "./photos";
+import { DEMO } from "./demoConfig";
 
 const esc = (v) =>
   String(v ?? "")
@@ -93,7 +94,8 @@ export function buildVosoaHtml(state, roundId, photoData = {}) {
     .imgs{display:flex;flex-wrap:wrap;gap:6px} .imgs img{width:160px;height:120px;object-fit:cover;border:1px solid #ccc;border-radius:3px}
     .o{font-weight:bold;padding:0 5px;border-radius:3px} .o.good{color:#1E8E3E} .o.bad{color:#C5221F} .o.na{color:#5F6368}
     .gen{margin-top:10px;color:#888;font-size:9px;text-align:right}
-  </style></head><body>
+    .wm{position:fixed;top:38%;left:0;right:0;text-align:center;font-size:150px;font-weight:800;color:rgba(197,34,31,0.10);transform:rotate(-30deg);z-index:9;pointer-events:none}
+  </style></head><body>${DEMO.enabled ? '<div class="wm">DEMO</div>' : ""}
     <div class="brand">${LOGO_SVG}<div class="t"><h1>${esc(SITE.company)}</h1><h2>Vosoa Inspección Diaria de Bandas Transportadoras</h2></div></div>
     <table class="meta"><tr><td><b>Fecha:</b> ${fmtDate(round.startedAt)}</td><td><b>Hora revisión:</b> ${hora}</td></tr>
     <tr><td><b>Denominación de equipo:</b> ${esc(area.name)}</td><td><b>Plantel:</b> ${esc(SITE.name)}</td></tr></table>
@@ -101,7 +103,7 @@ export function buildVosoaHtml(state, roundId, photoData = {}) {
     <table class="list">${rows}</table>
     <table class="foot"><tr><td style="width:60%"><b>Comentarios</b><br/>${esc(round.comments) || "—"}</td>
     <td><b>Persona que realizó VOSOA</b><br/>${esc(round.technician)}<br/><br/><b>Firma</b><br/>${signatureToSvg(round.signature)}</td></tr></table>
-    <div class="gen">Generado con MaintenanceApp · ${fmtDate(Date.now())} ${fmtTime(Date.now())}</div>
+    <div class="gen">Generado con MaintenanceApp${DEMO.enabled ? " (versión demo)" : ""} · ${fmtDate(Date.now())} ${fmtTime(Date.now())}</div>
     ${photoBlock}
   </body></html>`;
 }

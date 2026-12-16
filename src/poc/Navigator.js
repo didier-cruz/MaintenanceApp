@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
@@ -18,6 +18,8 @@ import CloseRoundScreen from "./screens/CloseRoundScreen";
 import CorrectiveScreen from "./screens/CorrectiveScreen";
 import ReportsScreen from "./screens/ReportsScreen";
 import ScannerScreen from "./screens/ScannerScreen";
+import { DemoBanner, DemoBlockedScreen, DemoCodeScreen } from "./screens/DemoScreens";
+import { activateCode, demoGate } from "./demo";
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -101,7 +103,9 @@ const tabIcon =
 function Maintenances() {
   const openFaults = useSelector(s => Object.values(s.faults).filter(f => f.status === "open").length);
   return (
-    <Top.Navigator
+    <View style={st.flex}>
+      <DemoBanner />
+      <Top.Navigator
       screenOptions={{
         tabBarStyle: { backgroundColor: C.navy },
         tabBarActiveTintColor: "#fff",
@@ -127,6 +131,7 @@ function Maintenances() {
         }}
       />
     </Top.Navigator>
+    </View>
   );
 }
 
@@ -172,11 +177,30 @@ function Tabs() {
 }
 
 export default function Navigator() {
+  const dispatch = useDispatch();
   const technician = useSelector(s => s.technician);
   const onSite = useSelector(s => s.onSite);
+  const demoCode = useSelector(s => s.demo?.code);
+  const now = useNow(60000);
+  const gate = useSelector(s => demoGate(s, now));
+
+  // Al abrir la app, si hay señal, trae el estado del código (vencido, desactivado, usos).
+  useEffect(() => {
+    if (!demoCode) return;
+    activateCode(demoCode)
+      .then(result => {
+        if (result?.status) dispatch({ type: "SET_DEMO", result });
+      })
+      .catch(() => {});
+  }, [demoCode, dispatch]);
+
   return (
     <Stack.Navigator screenOptions={header}>
-      {!technician ? (
+      {gate === "code" ? (
+        <Stack.Screen name="DemoCode" component={DemoCodeScreen} options={{ headerShown: false }} />
+      ) : gate === "blocked" ? (
+        <Stack.Screen name="DemoBlocked" component={DemoBlockedScreen} options={{ headerShown: false }} />
+      ) : !technician ? (
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
       ) : !onSite ? (
         <Stack.Screen name="Attendance" component={AttendanceScreen} options={{ headerShown: false }} />
@@ -200,6 +224,7 @@ export default function Navigator() {
 }
 
 const st = StyleSheet.create({
+  flex: { flex: 1 },
   exitBtn: {
     marginRight: 14,
     borderWidth: 2,
