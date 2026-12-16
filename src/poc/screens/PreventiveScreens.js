@@ -101,15 +101,11 @@ export function AreaScreen({ route, navigation }) {
   const p = areaProgress(state, area, roundId);
 
   const close = () => {
-    const pending = p.total - p.done;
-    if (pending > 0) {
+    // Los equipos que no se tocaron no se exigen ni salen en la hoja; los que quedaron a medias sí.
+    if (p.inProgress.length > 0) {
       Alert.alert(
-        "Equipos sin revisar",
-        `${pending} equipo(s) no se han revisado. Aparecerán como "NO REVISADO" en la hoja VOSOA.`,
-        [
-          { text: "Seguir revisando", style: "cancel" },
-          { text: "Cerrar de todos modos", onPress: () => navigation.navigate("CloseRound", { areaId }) },
-        ],
+        "Equipos a medias",
+        `Termina estos equipos antes de cerrar la ronda:\n\n${p.inProgress.map((e) => `• ${e.tag} ${e.name}`).join("\n")}`,
       );
       return;
     }

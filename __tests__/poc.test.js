@@ -49,7 +49,7 @@ test('a Malo becomes an open fault on completion and disappears if changed back'
   expect(Object.values(s.faults)).toHaveLength(0);
 });
 
-test('VOSOA html lists every equipment and the signature', () => {
+test('VOSOA html lists only the reviewed equipment and the signature', () => {
   const base = { areaId: AREA.id, roundId: ROUND, equipmentId: EQ.id, at: Date.now() };
   const s = run([
     { type: 'SET_ALL_GOOD', ...base },
@@ -57,11 +57,30 @@ test('VOSOA html lists every equipment and the signature', () => {
     { type: 'CLOSE_ROUND', roundId: ROUND, comments: 'Todo <ok>', signature: { paths: ['M1,1 L2,2'], width: 300, height: 180 }, at: Date.now() },
   ]);
   const html = buildVosoaHtml(s, ROUND);
-  for (const e of AREA.equipment) expect(html).toContain(e.tag);
-  expect(html).toContain('NO REVISADO');
+  expect(html).toContain(EQ.tag);
+  for (const e of AREA.equipment.slice(1)) expect(html).not.toContain(e.tag);
+  expect(html).not.toContain('NO REVISADO');
+  expect(html).toContain('Equipos revisados: <b>1</b>');
   expect(html).toContain('Todo &lt;ok&gt;');
   expect(html).toContain('<path d="M1,1 L2,2"');
   expect(s.inspections[inspectionKey(ROUND, EQ.id)].completedAt).toBeTruthy();
+});
+
+test('only equipment left half-done blocks closing the round', () => {
+  const other = AREA.equipment[1];
+  const base = { areaId: AREA.id, roundId: ROUND, at: 1 };
+  let s = run([
+    { type: 'SET_ALL_GOOD', ...base, equipmentId: EQ.id },
+    { type: 'COMPLETE_EQUIPMENT', ...base, equipmentId: EQ.id },
+  ]);
+  expect(areaProgress(s, AREA, ROUND).inProgress).toEqual([]);
+  s = run([{ type: 'SET_RESULT', ...base, equipmentId: other.id, itemId: other.items[0].id, patch: { outcome: 'good' } }], s);
+  expect(areaProgress(s, AREA, ROUND).inProgress.map((e) => e.id)).toEqual([other.id]);
+  s = run([{ type: 'DISCARD_EQUIPMENT', roundId: ROUND, equipmentId: other.id }], s);
+  expect(areaProgress(s, AREA, ROUND).inProgress).toEqual([]);
+  // un equipo ya terminado no se descarta
+  s = run([{ type: 'DISCARD_EQUIPMENT', roundId: ROUND, equipmentId: EQ.id }], s);
+  expect(areaProgress(s, AREA, ROUND).done).toBe(1);
 });
 
 test('QR codes resolve to their equipment and the label sheet covers all 31', () => {

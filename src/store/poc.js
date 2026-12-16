@@ -143,6 +143,15 @@ export default function pocReducer(state = initialState, action) {
         faults: syncFaults(state.faults, insp, action.areaId, state.technician?.name, action.at),
       };
     }
+    case "DISCARD_EQUIPMENT": {
+      // Borra el avance de un equipo que no se terminó, para que no bloquee el cierre de la ronda.
+      const key = inspectionKey(action.roundId, action.equipmentId);
+      if (!state.inspections[key] || state.inspections[key].completedAt) {
+        return state;
+      }
+      const { [key]: _discarded, ...inspections } = state.inspections;
+      return { ...state, inspections };
+    }
     case "CLOSE_ROUND": {
       const round = state.rounds[action.roundId];
       return {
@@ -198,14 +207,18 @@ export const areaProgress = (state, area, roundId) => {
   let points = 0;
   let bad = 0;
   let totalPoints = 0;
+  const inProgress = [];
   for (const e of area.equipment) {
     const s = equipmentStatus(state, roundId, e);
     totalPoints += s.total;
+    if (s.started && !s.done) {
+      inProgress.push(e);
+    }
     if (s.done) {
       done += 1;
       points += s.answered;
       bad += s.bad;
     }
   }
-  return { done, total: area.equipment.length, points, totalPoints, bad };
+  return { done, total: area.equipment.length, points, totalPoints, bad, inProgress };
 };
