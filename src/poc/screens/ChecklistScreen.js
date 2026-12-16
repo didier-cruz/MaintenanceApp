@@ -16,7 +16,7 @@ import { inspectionKey, roundIdFor } from "../../store/poc";
 import { Badge, Button, C, PhotoCard, ProgressBar } from "../ui";
 import { equipmentPhoto } from "../images";
 import PhotoGallery from "../PhotoGallery";
-import { photosOf } from "../photos";
+import { photosOf, removePhoto } from "../photos";
 
 const OUTCOMES = [
   { key: "good", label: "Bueno", color: C.good, bg: C.goodBg },
@@ -74,6 +74,26 @@ export default function ChecklistScreen({ route, navigation }) {
     dispatch({ type: "COMPLETE_EQUIPMENT", areaId, roundId, equipmentId, at: Date.now() });
     navigation.goBack();
   };
+
+  const canDiscard = !locked && !insp?.completedAt && (answered > 0 || Boolean(insp?.comment?.trim()));
+  const discard = () =>
+    Alert.alert(
+      "Descartar avance",
+      "Se borran los puntos marcados, notas y fotos de este equipo. No saldrá en la hoja VOSOA.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Descartar",
+          style: "destructive",
+          onPress: () => {
+            const photos = equipment.items.flatMap((i) => photosOf(results[i.id]));
+            dispatch({ type: "DISCARD_EQUIPMENT", roundId, equipmentId });
+            photos.filter((id) => !id.startsWith("data:")).forEach((id) => removePhoto(id).catch(() => {}));
+            navigation.goBack();
+          },
+        },
+      ],
+    );
 
   return (
     <KeyboardAvoidingView
@@ -175,6 +195,9 @@ export default function ChecklistScreen({ route, navigation }) {
               style={st.comment}
             />
             {locked ? null : <Button title="Terminar equipo" onPress={finish} style={st.mt16} />}
+            {canDiscard ? (
+              <Button title="Descartar avance" variant="ghost" onPress={discard} style={st.mt8} />
+            ) : null}
           </View>
         }
       />
@@ -257,6 +280,7 @@ const st = StyleSheet.create({
     color: C.ink,
     textAlignVertical: "top",
   },
+  mt8: { marginTop: 8 },
   mt16: { marginTop: 16 },
   headerBtn: { paddingHorizontal: 14 },
   headerBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },

@@ -26,23 +26,22 @@ export function buildVosoaHtml(state, roundId, photoData = {}) {
   let good = 0;
   let bad = 0;
   let na = 0;
-  let pending = 0;
 
-  const rows = area.equipment
+  // Solo entran a la hoja los equipos terminados; los que no se tocaron se omiten.
+  const reviewed = area.equipment.filter((e) => state.inspections[inspectionKey(roundId, e.id)]?.completedAt);
+  const rows = reviewed
     .map((e) => {
       const insp = state.inspections[inspectionKey(roundId, e.id)];
-      const done = Boolean(insp?.completedAt);
       const head = `<tr class="eq"><td colspan="2"><b>${esc(e.tag)}</b>&nbsp;&nbsp;${esc(e.asset)}&nbsp;&nbsp;${esc(
         e.name.toUpperCase(),
-      )}, CRITICIDAD ${e.criticality}${done ? "" : ' <span class="pend">— NO REVISADO</span>'}</td><td class="c">Bueno</td><td class="c">Malo</td><td class="c">N/A</td></tr>`;
+      )}, CRITICIDAD ${e.criticality}</td><td class="c">Bueno</td><td class="c">Malo</td><td class="c">N/A</td></tr>`;
       const items = e.items
         .map((it) => {
-          const r = done ? insp.results[it.id] : null;
+          const r = insp.results[it.id];
           const o = r?.outcome;
           if (o === "good") good += 1;
           else if (o === "bad") bad += 1;
           else if (o === "na") na += 1;
-          else pending += 1;
           const ids = photosOf(r).filter((id) => photoData[id] || id.startsWith("data:"));
           if (ids.length) {
             photos.push({ tag: e.tag, n: it.n, text: it.text, outcome: o, note: r.note, srcs: ids.map((id) => photoData[id] || id) });
@@ -81,7 +80,7 @@ export function buildVosoaHtml(state, roundId, photoData = {}) {
     .meta{width:100%;border-collapse:collapse;margin-bottom:10px} .meta td{padding:4px 6px;border:1px solid #999}
     .meta b{display:inline-block;min-width:60px}
     table.list{width:100%;border-collapse:collapse} .list td{border:1px solid #bbb;padding:3px 5px;vertical-align:top}
-    .list .eq td{background:#1D4370;color:#fff;font-size:10px;padding:5px} .pend{color:#FFB4B4}
+    .list .eq td{background:#1D4370;color:#fff;font-size:10px;padding:5px}
     .brand{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #04BBF1;padding-bottom:8px;margin-bottom:8px}
     .brand svg{width:150px;height:auto} .brand .t{text-align:right} .brand h1{font-size:15px;margin:0;color:#1D4370} .brand h2{font-size:12px;margin:2px 0 0;font-weight:600}
     .n{width:22px;text-align:right;color:#666} .c{width:38px;text-align:center} .eq .c{font-weight:bold}
@@ -98,9 +97,7 @@ export function buildVosoaHtml(state, roundId, photoData = {}) {
     <div class="brand">${LOGO_SVG}<div class="t"><h1>${esc(SITE.company)}</h1><h2>Vosoa Inspección Diaria de Bandas Transportadoras</h2></div></div>
     <table class="meta"><tr><td><b>Fecha:</b> ${fmtDate(round.startedAt)}</td><td><b>Hora revisión:</b> ${hora}</td></tr>
     <tr><td><b>Denominación de equipo:</b> ${esc(area.name)}</td><td><b>Plantel:</b> ${esc(SITE.name)}</td></tr></table>
-    <div class="sum">Resultado: <b>${good}</b> Bueno · <b class="b">${bad}</b> Malo · <b>${na}</b> No aplica${
-      pending ? ` · <b>${pending}</b> sin revisar` : ""
-    }</div>
+    <div class="sum">Equipos revisados: <b>${reviewed.length}</b> · Resultado: <b>${good}</b> Bueno · <b class="b">${bad}</b> Malo · <b>${na}</b> No aplica</div>
     <table class="list">${rows}</table>
     <table class="foot"><tr><td style="width:60%"><b>Comentarios</b><br/>${esc(round.comments) || "—"}</td>
     <td><b>Persona que realizó VOSOA</b><br/>${esc(round.technician)}<br/><br/><b>Firma</b><br/>${signatureToSvg(round.signature)}</td></tr></table>

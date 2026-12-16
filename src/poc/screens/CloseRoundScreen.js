@@ -47,7 +47,7 @@ export default function CloseRoundScreen({ route, navigation }) {
           Inicio {round ? fmtTime(round.startedAt) : "—"} · Cierre {fmtTime(Date.now())}
         </Text>
         <View style={st.stats}>
-          <Stat value={`${p.done}/${p.total}`} label="equipos" />
+          <Stat value={p.done} label={p.done === 1 ? "equipo" : "equipos"} />
           <Stat value={p.points} label="puntos" />
           <Stat value={p.bad} label="en Malo" tone={p.bad ? "#FF8A80" : "#fff"} />
         </View>

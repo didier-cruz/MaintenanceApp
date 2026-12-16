@@ -22,7 +22,7 @@ Funciona sin internet. Todo se guarda solo en el teléfono, sin servidor ni cuen
 2. **Preventivo** → *Trituradora Primaria*: muestra los 10 equipos con su etiqueta y criticidad, igual que en el papel.
 3. Abrir *HZA0.311-TY1 Tolva metálica*: marcar el punto 2 "Fugas de material" como **Malo**, describirlo y agregar fotos con **＋ Foto** (cámara o galería, hasta 6). Tocar **Resto Bueno** → **Terminar equipo**.
 4. Volver a Preventivo → **Escanear QR del equipo** → apuntar a la etiqueta impresa de *HZA0.311-AV1*: se abre su checklist directamente. **Resto Bueno** → **Terminar equipo**.
-5. **Cerrar ronda y firmar** → aceptar los equipos sin revisar → comentario → **Tocar para firmar** → **Firmar y generar hoja VOSOA**. Se abre el menú para compartir el PDF; enviarlo por WhatsApp o correo y abrirlo junto al formulario en papel.
+5. **Cerrar ronda y firmar** → comentario → **Tocar para firmar** → **Firmar y generar hoja VOSOA**. Se abre el menú para compartir el PDF; enviarlo por WhatsApp o correo y abrirlo junto al formulario en papel. Solo los equipos terminados salen en la hoja; los que no se tocaron se omiten, y uno que quedó a medias impide cerrar la ronda hasta terminarlo o tocar **Descartar avance** dentro del equipo.
 6. **Correctivo:** la falla de la tolva aparece sola, con foto y criticidad. **Marcar como atendida**.
 7. **Informes:** cumplimiento del día y fallas abiertas por criticidad.
 8. **Salida** → registrar la hora de salida.
